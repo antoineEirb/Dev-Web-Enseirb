@@ -38,9 +38,9 @@ export async function listViews(userId) {
 }
 
 
-export async function updateView(userId,id, { rating, comment }) {
+export async function updateView(userId,id, { rating, comment, watched }) {
   try {
-    const {count} = await prisma.view.updateMany({ where : {id,userId}, data : {rating,comment}})
+    const {count} = await prisma.view.updateMany({ where : {id,userId}, data : {rating,comment, watched}})
     return count;
   } catch (err) {
     console.log(err);

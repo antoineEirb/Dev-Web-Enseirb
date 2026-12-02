@@ -43,6 +43,7 @@ model View {
   type      String   // "movie" | "tv"
   rating    Int?
   comment   String?
+  watched   Boolean @default(true)
   createdAt DateTime @default(now())
 
   @@unique([userId, tmdbId, type])

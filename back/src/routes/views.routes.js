@@ -12,8 +12,9 @@ const addViewSchema = z.object({
 })
 
 const updateViewSchema = z.object({
-  rating: z.number().int().min(1).max(5).optional(),
-  comment: z.string().max(1000).optional(),
+  rating: z.number().int().min(1).max(5).optional().nullable(),
+  comment: z.string().max(1000).optional().nullable(),
+  watched: z.boolean().optional(),
 })
 
 router.get('/', async (req, res) => {
