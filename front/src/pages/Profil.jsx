@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { useAuth } from "@/context/AuthContext"
 import { api } from "@/lib/api"
 
 // Texte affiché pour chaque action
@@ -10,7 +9,6 @@ const ACTION_LABELS = {
 }
 
 export default function Profil() {
-  const { user } = useAuth()
   const [logs, setLogs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -26,10 +24,7 @@ export default function Profil() {
 
   return (
     <section className="flex-1 px-6 py-8 md:px-16">
-      <h1 className="text-2xl font-semibold">Profil</h1>
-      <p className="mt-4 text-muted-foreground">{user?.email}</p>
-
-      <h2 className="mt-8 text-xl font-semibold">Mon activité</h2>
+      <h2 className="text-xl font-semibold">Mon activité</h2>
 
       {loading && <p className="mt-4 text-muted-foreground">Chargement…</p>}
       {error && <p className="mt-4 text-red-500">{error}</p>}
