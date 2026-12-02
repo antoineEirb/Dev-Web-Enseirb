@@ -9,6 +9,7 @@ export default function Favoris() {
   const [error, setError] = useState(null)
   const [noteOrder, setNoteOrder] = useState("none") // "none", "best" ou "worst"
   const [dateOrder, setDateOrder] = useState("recent") // "recent" ou "old"
+  const [watchedFilter, setWatchedFilter] = useState("all") // "all", "watched" ou "notWatched"
   // « Vu », note et commentaire : hook de Rodolphe (comme sur l'accueil)
   const { views, toggleView, patchView, error: viewsError } = useViews()
 
@@ -51,6 +52,12 @@ export default function Favoris() {
 
   // Note d'un favori (celle du « vu »), ou null s'il n'est pas noté
   const noteOf = (fav) => views.get(fav.tmdbId)?.rating ?? null
+  // Le favori est-il marqué « vu » ?
+  const isWatched = (fav) => views.get(fav.tmdbId)?.watched === true
+
+  // Filtre selon le menu « Vu »
+  const matchesWatched = (fav) =>
+    watchedFilter === "all" || (watchedFilter === "watched") === isWatched(fav)
 
   // Tri par ancienneté, selon le menu « Date d'ajout »
   const byDate = (a, b) => {
@@ -68,10 +75,10 @@ export default function Favoris() {
     return noteOrder === "best" ? nb - na : na - nb
   }
 
-  // Liste affichée : d'abord la note (si choisie), puis la date ([...] = copie, pour ne pas modifier l'état)
-  const shown = [...favorites].sort(
-    (a, b) => (noteOrder !== "none" ? byNote(a, b) : 0) || byDate(a, b)
-  )
+  // Liste affichée : on filtre (vu / non vu), puis on trie par note (si choisie) puis par date
+  const shown = favorites
+    .filter(matchesWatched)
+    .sort((a, b) => (noteOrder !== "none" ? byNote(a, b) : 0) || byDate(a, b))
 
   return (
     <section className="flex-1 px-6 py-8 md:px-16">
@@ -84,9 +91,21 @@ export default function Favoris() {
         <p className="mt-4 text-muted-foreground">Aucun favori pour l'instant.</p>
       )}
 
-      {/* Deux tris : par note et par date d'ajout */}
+      {/* Filtre « vu » + deux tris : par note et par date d'ajout */}
       {favorites.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            Vu :
+            <select
+              value={watchedFilter}
+              onChange={(e) => setWatchedFilter(e.target.value)}
+              className="rounded-md border bg-background px-2 py-1"
+            >
+              <option value="all">Tous</option>
+              <option value="watched">Vus</option>
+              <option value="notWatched">Non vus</option>
+            </select>
+          </label>
           <label className="flex items-center gap-2">
             Note :
             <select
@@ -111,6 +130,10 @@ export default function Favoris() {
             </select>
           </label>
         </div>
+      )}
+
+      {favorites.length > 0 && shown.length === 0 && (
+        <p className="mt-4 text-muted-foreground">Aucun favori ne correspond.</p>
       )}
 
       {/* Cœur : retirer des favoris. Œil : « vu » (comme sur l'accueil) */}
