@@ -19,8 +19,31 @@ export function logFavoriteAction(req, res, next) {
   next()
 }
 
-//route DELETE 
-export function logFavoriteRemoved(req, res, next) {
+//route DELETE
+export async function logFavoriteRemoved(req, res, next) {
+  if (req.method !== 'DELETE') return next()
+
+  // On cherche le favori AVANT qu'il soit supprimé, pour savoir quel film c'est
+ 
+  const id = parseInt(req.path.split('/')[1], 10)
+  let favorite = null
+  try {
+    favorite = await prisma.favorite.findFirst({ where: { id, userId: req.userId } })
+  } catch {
+    // id invalide ou erreur : on laisse la route gérer
+  }
+
+  res.on('finish', async () => {
+    if (res.statusCode === 204 && favorite) {
+      try {
+        await prisma.log.create({
+          data: { userId: req.userId, action: 'FAVORITE_REMOVED', tmdbId: favorite.tmdbId, type: favorite.type },
+        })
+      } catch (err) {
+        console.error('Log non enregistré :', err.message)
+      }
+    }
+  })
   next()
 }
 
