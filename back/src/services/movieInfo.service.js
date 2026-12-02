@@ -1,5 +1,5 @@
-// Taille de l'affiche TMDB (petite vignette)
-const POSTER_BASE_URL = 'https://image.tmdb.org/t/p/w185'
+// Taille de l'affiche TMDB (même taille que les cartes de l'accueil)
+const POSTER_BASE_URL = 'https://image.tmdb.org/t/p/w342'
 
 const movieInfos = new Map()
 

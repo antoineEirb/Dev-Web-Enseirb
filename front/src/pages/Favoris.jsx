@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import MovieCard from "@/components/MovieCard"
-import { api } from "@/lib/api"
+import { listFavorites, removeFavorite } from "@/lib/favorites"
 
 export default function Favoris() {
   const [favorites, setFavorites] = useState([])
@@ -9,12 +9,22 @@ export default function Favoris() {
 
   // Au chargement de la page : on récupère les favoris
   useEffect(() => {
-    api
-      .favorites()
+    listFavorites()
       .then(setFavorites)
       .catch(() => setError("Impossible de charger les favoris"))
       .finally(() => setLoading(false))
   }, [])
+
+  // Clic sur le cœur : la carte disparaît tout de suite (pas de double clic possible),
+  // puis on supprime le favori dans le back. En cas d'échec, on remet la carte.
+  const handleRemove = (fav) => {
+    setError(null)
+    setFavorites((list) => list.filter((f) => f.id !== fav.id))
+    removeFavorite(fav.id).catch(() => {
+      setFavorites((list) => [fav, ...list])
+      setError("Impossible de retirer le favori")
+    })
+  }
 
   return (
     <section className="flex-1 px-6 py-8 md:px-16">
@@ -26,7 +36,7 @@ export default function Favoris() {
         <p className="mt-4 text-muted-foreground">Aucun favori pour l'instant.</p>
       )}
 
-      {/* Affichage seulement : les boutons ne sont pas encore branchés */}
+      {/* Seul le cœur est branché (retirer des favoris) */}
       <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {favorites.map((fav) => (
           <MovieCard
@@ -37,6 +47,7 @@ export default function Favoris() {
             userRating={fav.rating}
             userComment={fav.comment ?? ""}
             favorite
+            onToggleFavorite={() => handleRemove(fav)}
           />
         ))}
       </div>
