@@ -5,6 +5,8 @@ import { authRequest, BACKEND_URL } from "@/lib/api"
 const opts = (options = {}) => ({ ...options, baseUrl: BACKEND_URL })
 
 export const listFavorites = () => authRequest("/me/favorites", opts())
+export const listViews = () => authRequest("/me/views", opts())
+
 
 export const addFavorite = (tmdbId) =>
     authRequest(
@@ -22,20 +24,30 @@ export const removeFavorite = (favoriteId) =>
 // l'ancienne valeur est conservée à l'écran et le message d'erreur est affiché.
 // ---------------------------------------------------------------
 
-// Appelée à chaque clic sur le bouton « vu ».
-// watched : true (marqué comme vu) ou false (retiré des films vus)
-export async function saveWatched(tmdbId, watched) {
-    // TODO (back) : enregistrer le statut « vu » du film pour l'utilisateur connecté
-}
+export const addView = (tmdbId, { rating, comment } = {}) =>
+    authRequest(
+        "/me/views",
+        opts({ method: "POST", body: { tmdbId, type: "movie", rating, comment } })
+    )
 
-// Appelée à chaque clic sur une étoile.
-// rating : de 1 à 5, ou null quand l'utilisateur reclique sur sa note actuelle pour l'effacer
-export async function saveRating(tmdbId, rating) {
-    // TODO (back) : enregistrer la note (ou la supprimer si null)
-}
 
-// Appelée au clic sur « Enregistrer ».
-// comment : le texte, ou "" quand l'utilisateur a vidé le champ pour supprimer son commentaire
-export async function saveComment(tmdbId, comment) {
-    // TODO (back) : enregistrer le commentaire (ou le supprimer si "")
-}
+export const saveRating = (tmdbId, rating) =>
+    authRequest(
+        `/me/views/${tmdbId}`,
+        opts({ method: "PATCH", body: { rating } })
+    )
+
+export const saveComment = (tmdbId, comment) =>
+    authRequest(
+        `/me/views/${tmdbId}`,
+        opts({ method: "PATCH", body: { comment } })
+    )   
+
+export const removeView = (viewId) =>
+    authRequest(`/me/views/${viewId}`, opts({ method: "DELETE" }))
+
+export const updateViewWatched = (tmdbId, watched) =>
+    authRequest(
+        `/me/views/${tmdbId}`,
+        opts({ method: "PATCH", body: { watched } })
+    )

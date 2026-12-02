@@ -19,6 +19,7 @@ model User {
   passwordHash String
   createdAt    DateTime   @default(now())
   favorites    Favorite[]
+  views        View[]
   logs         Log[]
 }
 
@@ -28,8 +29,21 @@ model Favorite {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tmdbId    Int
   type      String   // "movie" | "tv"
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tmdbId, type])
+}
+
+
+model View {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tmdbId    Int
+  type      String   // "movie" | "tv"
   rating    Int?
   comment   String?
+  watched   Boolean @default(true)
   createdAt DateTime @default(now())
 
   @@unique([userId, tmdbId, type])

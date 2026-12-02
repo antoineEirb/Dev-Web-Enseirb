@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
 import { getPopularMovies, searchMovies } from "@/lib/movies"
 import { useFavorites } from "@/hooks/useFavorites"
-import { saveComment, saveRating, saveWatched } from "@/lib/myMovies"
+import { saveComment, saveRating } from "@/lib/myMovies"
+import {useViews} from "@/hooks/useViews"
 
 // TMDB ne donne pas accès au-delà de la page 500
 const MAX_PAGES = 500
@@ -27,6 +28,7 @@ export default function Accueil() {
 
   // Favoris de l'utilisateur (tmdbId -> id du favori en base)
   const { favorites, toggleFavorite, error: favoritesError } = useFavorites()
+  const { views, toggleView, patchView, error: viewsError } = useViews()
   const [actionError, setActionError] = useState(null) // erreur vu / note / commentaire
 
   const sentinelRef = useRef(null)
@@ -129,16 +131,30 @@ export default function Accueil() {
     }
   }
 
-  const changeWatched = (movie) => {
-    const watched = !movie.watched
-    return save(movie.id, { watched }, () => saveWatched(movie.id, watched))
+
+  const changeRating = async (movie, rating) =>{
+    const viewId = views.get(movie.id)?.id
+    if ( views.get(movie.id)?.watched !== true || viewId === undefined ) return setActionError("Veuillez marquer le film comme vu dans un premier temps")
+    setActionError(null)
+    try {
+      await saveRating(viewId, rating)
+      patchView(movie.id, { rating })
+    } catch (err) {
+      setActionError(err.message)
+    }
+    
   }
-
-  const changeRating = (movie, rating) =>
-    save(movie.id, { userRating: rating }, () => saveRating(movie.id, rating))
-
-  const changeComment = (movie, comment) =>
-    save(movie.id, { userComment: comment }, () => saveComment(movie.id, comment))
+  const changeComment = async (movie, comment) => {
+    const viewId = views.get(movie.id)?.id
+    if ( views.get(movie.id)?.watched !== true || viewId === undefined ) return setActionError("Veuillez marquer le film comme vu dans un premier temps")
+      setActionError(null)
+    try {
+      await saveComment(viewId, comment)
+      patchView(movie.id, { comment })
+    } catch (err) {
+      setActionError(err.message)
+    }
+  }
 
   return (
     <div className="flex flex-1">
@@ -192,10 +208,13 @@ export default function Accueil() {
                   key={movie.id}
                   {...movie}
                   favorite={favorites.has(movie.id)}
-                  onToggleWatched={() => changeWatched(movie)}
+                  onToggleWatched={() => toggleView(movie.id)}
                   onToggleFavorite={() => toggleFavorite(movie.id)}
                   onChangeRating={(rating) => changeRating(movie, rating)}
                   onChangeComment={(comment) => changeComment(movie, comment)}
+                  watched={views.get(movie.id)?.watched === true}
+                  userRating={views.get(movie.id)?.rating ?? null}
+                  userComment={views.get(movie.id)?.comment ?? ""}
                 />
               ))}
             </div>
