@@ -29,8 +29,6 @@ model Favorite {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tmdbId    Int
   type      String   // "movie" | "tv"
-  rating    Int?
-  comment   String?
   createdAt DateTime @default(now())
 
   @@unique([userId, tmdbId, type])
@@ -43,6 +41,8 @@ model View {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   tmdbId    Int
   type      String   // "movie" | "tv"
+  rating    Int?
+  comment   String?
   createdAt DateTime @default(now())
 
   @@unique([userId, tmdbId, type])

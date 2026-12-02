@@ -20,7 +20,8 @@ Après une modification de `back/prisma/schema.prisma` :
 1. `npm run db:migrate -w back -- --name nom_de_la_migration` : crée et applique la migration (à commiter avec le schéma)
 2. `npm run db:generate -w back` : régénère le client Prisma
 
-Après un `git pull` qui contient de nouvelles migrations : `npm run db:migrate -w back`.
+Après un `git pull` qui contient de nouvelles migrations : 
+`npm run db:migrate -w back` puis `npm run db:generate -w back` 
 
 Si Prisma signale un conflit entre `dev.db` et les migrations : `npm run db:reset -w back` (supprime les données locales).
 
