@@ -1,7 +1,7 @@
-import Accueil from "./pages/Accueil"
+import Home from "./pages/Home"
 
 function App() {
-  return <Accueil />
+  return <Home />
 }
 
 export default App
