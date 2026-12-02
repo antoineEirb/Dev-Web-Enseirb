@@ -16,7 +16,6 @@ export default function Favoris() {
   }, [])
 
   // Clic sur le cœur : la carte disparaît tout de suite (pas de double clic possible),
-  // puis on supprime le favori dans le back. En cas d'échec, on remet la carte.
   const handleRemove = (fav) => {
     setError(null)
     setFavorites((list) => list.filter((f) => f.id !== fav.id))
@@ -41,8 +40,8 @@ export default function Favoris() {
         {favorites.map((fav) => (
           <MovieCard
             key={fav.id}
+            {...fav} // titre, affiche, résumé, année, genres, note TMDB...
             id={fav.type === "movie" ? fav.tmdbId : undefined} // détails : films seulement
-            poster={fav.poster}
             title={fav.title ?? `#${fav.tmdbId}`}
             favorite
             onToggleFavorite={() => handleRemove(fav)}
