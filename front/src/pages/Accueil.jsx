@@ -1,11 +1,33 @@
+import { useState } from "react"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
 
 // Données factices : remplace-les par tes vrais films plus tard.
-const movies = Array.from({ length: 6 }, (_, i) => ({ id: i, rating: 4 }))
+const initialMovies = Array.from({ length: 10 }, (_, i) => ({
+  id: i,
+  title: "Titre",
+  description:
+    "Lorem ipsum dolor sit amet, consectetur elit. Proin placerat finibus ultricies. Nulla placerat, odio in ultricies tincidunt, leo velit vehicula massa, in dapibus lacus.",
+  poster: null,
+  userRating: i % 3 === 0 ? null : i % 6, // note du site (0 à 5), null = pas de note
+  tmdbRating: 6 + (i % 4) * 0.8, // note TMDB (0 à 10)
+  watched: i % 2 === 0,
+  favorite: i % 3 === 0,
+}))
 
 export default function Accueil() {
+  const [movies, setMovies] = useState(initialMovies)
+
+  // Bascule un champ booléen (watched / favorite) pour un film.
+  // Plus tard : appelle aussi ton back ici.
+  const toggle = (id, field) =>
+    setMovies((current) =>
+      current.map((movie) =>
+        movie.id === id ? { ...movie, [field]: !movie[field] } : movie
+      )
+    )
+
   return (
     <div className="flex flex-1">
       {/* Colonne des filtres */}
@@ -27,13 +49,19 @@ export default function Accueil() {
           />
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {movies.map((movie) => (
             <MovieCard
               key={movie.id}
-              title="Titre"
-              description="Lorem ipsum dolor sit amet, consectetur elit. Proin placerat finibus ultricies. Nulla placerat, odio in ultricies tincidunt, leo velit vehicula massa, in dapibus lacus."
-              rating={movie.rating}
+              poster={movie.poster}
+              title={movie.title}
+              description={movie.description}
+              userRating={movie.userRating}
+              tmdbRating={movie.tmdbRating}
+              watched={movie.watched}
+              favorite={movie.favorite}
+              onToggleWatched={() => toggle(movie.id, "watched")}
+              onToggleFavorite={() => toggle(movie.id, "favorite")}
             />
           ))}
         </div>
