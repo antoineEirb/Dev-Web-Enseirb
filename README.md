@@ -13,6 +13,17 @@ Compte de démo : `alice@example.org` / `Passw0rd!`
 
 Autres commandes : `npm run lint`, `npm test`, `npm run db:reset -w back` (vide et recrée la base).
 
+## migrer la base
+
+Après une modification de `back/prisma/schema.prisma` :
+
+1. `npm run db:migrate -w back -- --name nom_de_la_migration` : crée et applique la migration (à commiter avec le schéma)
+2. `npm run db:generate -w back` : régénère le client Prisma
+
+Après un `git pull` qui contient de nouvelles migrations : `npm run db:migrate -w back`.
+
+Si Prisma signale un conflit entre `dev.db` et les migrations : `npm run db:reset -w back` (supprime les données locales).
+
 ## où modifier quoi
 
 - `front/src/` : le front React (`App.jsx` est le composant racine)
