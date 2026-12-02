@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react"
 import MovieCard from "@/components/MovieCard"
-import { listFavorites, removeFavorite } from "@/lib/myMovies"
+import { listFavorites, removeFavorite, saveWatched } from "@/lib/myMovies"
 
 export default function Favoris() {
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [sortBy, setSortBy] = useState("recent") // "recent" ou "old"
 
   // Au chargement de la page : on récupère les favoris
   useEffect(() => {
@@ -25,6 +26,26 @@ export default function Favoris() {
     })
   }
 
+  // Clic sur l'œil : comme sur l'accueil, on appelle saveWatched (Antoine) puis on met à jour la carte.
+  // Tant que saveWatched est vide (pas encore de back pour le « vu »), rien n'est enregistré.
+  const handleToggleWatched = async (fav) => {
+    const watched = !fav.watched
+    setError(null)
+    try {
+      await saveWatched(fav.tmdbId, watched)
+      setFavorites((list) => list.map((f) => (f.id === fav.id ? { ...f, watched } : f)))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  // Liste affichée : triée par date d'ajout ([...] = copie, pour ne pas modifier l'état directement)
+  const shown = [...favorites].sort((a, b) =>
+      sortBy === "recent"
+        ? new Date(b.createdAt) - new Date(a.createdAt)
+        : new Date(a.createdAt) - new Date(b.createdAt)
+    )
+
   return (
     <section className="flex-1 px-6 py-8 md:px-16">
       <h1 className="text-2xl font-semibold">Favoris</h1>
@@ -35,9 +56,26 @@ export default function Favoris() {
         <p className="mt-4 text-muted-foreground">Aucun favori pour l'instant.</p>
       )}
 
-      {/* Seul le cœur est branché (retirer des favoris) */}
+      {/* Tri par date */}
+      {favorites.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2">
+            Trier par :
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="rounded-md border bg-background px-2 py-1"
+            >
+              <option value="recent">Plus récents</option>
+              <option value="old">Plus anciens</option>
+            </select>
+          </label>
+        </div>
+      )}
+
+      {/* Cœur : retirer des favoris. Œil : « vu » (comme sur l'accueil) */}
       <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {favorites.map((fav) => (
+        {shown.map((fav) => (
           <MovieCard
             key={fav.id}
             {...fav} // titre, affiche, résumé, année, genres, note TMDB...
@@ -45,6 +83,7 @@ export default function Favoris() {
             title={fav.title ?? `#${fav.tmdbId}`}
             favorite
             onToggleFavorite={() => handleRemove(fav)}
+            onToggleWatched={() => handleToggleWatched(fav)}
           />
         ))}
       </div>
