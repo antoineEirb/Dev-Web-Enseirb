@@ -19,6 +19,7 @@ model User {
   passwordHash String
   createdAt    DateTime   @default(now())
   favorites    Favorite[]
+  logs         Log[]
 }
 
 model Favorite {
@@ -32,4 +33,16 @@ model Favorite {
   createdAt DateTime @default(now())
 
   @@unique([userId, tmdbId, type])
+}
+
+model Log {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String   // ajout/suppression de favoris etc...
+  tmdbId    Int
+  type      String   // "movie" | "tv"
+  rating    Int?     // note (facultative)
+  commentAdded Boolean @default(false) // un commentaire a été ajouté ?
+  createdAt DateTime @default(now())
 }
