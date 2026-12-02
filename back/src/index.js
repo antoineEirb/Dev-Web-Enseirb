@@ -4,6 +4,8 @@ import cors from 'cors'
 import authRouter, { requireAuth } from './auth.js'
 import searchContent from './tmdb.js'
 import favoritesRouter from './routes/favorites.routes.js'
+import logRouter from './routes/log.routes.js'
+import { logFavoriteAction } from './middlewares/log.js'
 
 const app = express()
 
@@ -13,7 +15,8 @@ app.use(express.json())
 
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRouter)
-app.use('/me/favorites', requireAuth, favoritesRouter)
+app.use('/me/favorites', requireAuth, logFavoriteAction, favoritesRouter)
+app.use('/api/me/log', requireAuth, logRouter)
 
 
 app.get('/movies/search', async (req, res) => {
