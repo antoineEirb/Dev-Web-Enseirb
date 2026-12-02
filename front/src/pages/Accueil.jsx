@@ -1,44 +1,108 @@
-import { useEffect, useState } from "react"
-import { Search } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Loader2, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
 import { getPopularMovies, searchMovies } from "@/lib/movies"
 
+// TMDB ne donne pas accès au-delà de la page 500
+const MAX_PAGES = 500
+
+// Recherche vide : films populaires. Sinon : recherche TMDB.
+const fetchPage = (query, page, signal) =>
+  query
+    ? searchMovies(query, page, { signal })
+    : getPopularMovies(page, { signal })
+
 export default function Accueil() {
   const [search, setSearch] = useState("")
   const [movies, setMovies] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [page, setPage] = useState(0) // dernière page chargée (0 = aucune)
+  const [totalPages, setTotalPages] = useState(1)
+  const [loading, setLoading] = useState(true) // chargement de la 1re page
+  const [loadingMore, setLoadingMore] = useState(false) // pages suivantes
+  const [error, setError] = useState(null) // erreur sur la 1re page
+  const [moreError, setMoreError] = useState(null) // erreur sur une page suivante
 
-  // Recherche vide : films populaires. Sinon : recherche TMDB.
-  // La saisie est retardée de 300 ms
+  const sentinelRef = useRef(null)
+  const controllerRef = useRef(null) // requête en cours, à annuler si la recherche change
+
+  const query = search.trim()
+  const hasMore = page > 0 && page < Math.min(totalPages, MAX_PAGES)
+
+  // Nouvelle recherche (à chaque frappe) : on repart de la page 1.
+  // L'ancienne requête est annulée pour ne pas écraser la bonne liste,
+  // et l'ancienne liste reste affichée pendant le chargement.
   useEffect(() => {
-    const query = search.trim()
     const controller = new AbortController()
+    controllerRef.current = controller
 
-    const timer = setTimeout(async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const { signal } = controller
-        const result = query
-          ? await searchMovies(query, { signal })
-          : await getPopularMovies(1, { signal })
+    setLoading(true)
+    setLoadingMore(false)
+    setError(null)
+    setMoreError(null)
+
+    fetchPage(query, 1, controller.signal)
+      .then((result) => {
         setMovies(result.movies)
-      } catch (err) {
+        setPage(1)
+        setTotalPages(result.totalPages)
+      })
+      .catch((err) => {
         if (err.name === "AbortError") return
         setError(err.message)
         setMovies([])
-      } finally {
+        setPage(0)
+        setTotalPages(1)
+      })
+      .finally(() => {
         if (!controller.signal.aborted) setLoading(false)
-      }
-    }, query ? 300 : 0)
+      })
 
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
+    return () => controllerRef.current?.abort()
+  }, [query])
+
+  // Charge la page suivante et l'ajoute à la suite, sans doublon
+  // (TMDB peut renvoyer le même film sur deux pages).
+  const loadMore = useCallback(async () => {
+    const controller = new AbortController()
+    controllerRef.current = controller
+
+    setLoadingMore(true)
+    setMoreError(null)
+    try {
+      const result = await fetchPage(query, page + 1, controller.signal)
+      setMovies((current) => {
+        const known = new Set(current.map((movie) => movie.id))
+        return [
+          ...current,
+          ...result.movies.filter((movie) => !known.has(movie.id)),
+        ]
+      })
+      setPage(result.page)
+      setTotalPages(result.totalPages)
+    } catch (err) {
+      if (err.name === "AbortError") return
+      setMoreError(err.message)
+    } finally {
+      if (!controller.signal.aborted) setLoadingMore(false)
     }
-  }, [search])
+  }, [query, page])
+
+  // Quand le bas de la liste approche (600 px avant), on charge la suite :
+  // la page suivante est prête avant que l'utilisateur n'arrive en bas.
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || !hasMore || loading || loadingMore || moreError) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) loadMore()
+      },
+      { rootMargin: "600px" }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [hasMore, loading, loadingMore, moreError, loadMore])
 
   // Bascule un champ booléen (watched / favorite) pour un film.
   // Plus tard : appelle aussi ton back ici.
@@ -90,22 +154,60 @@ export default function Accueil() {
         )}
 
         {movies.length > 0 && (
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {movies.map((movie) => (
-              <MovieCard
-                key={movie.id}
-                poster={movie.poster}
-                title={movie.title}
-                description={movie.description}
-                userRating={movie.userRating}
-                tmdbRating={movie.tmdbRating}
-                watched={movie.watched}
-                favorite={movie.favorite}
-                onToggleWatched={() => toggle(movie.id, "watched")}
-                onToggleFavorite={() => toggle(movie.id, "favorite")}
-              />
-            ))}
-          </div>
+          <>
+            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {movies.map((movie) => (
+                <MovieCard
+                  key={movie.id}
+                  poster={movie.poster}
+                  title={movie.title}
+                  description={movie.description}
+                  userRating={movie.userRating}
+                  tmdbRating={movie.tmdbRating}
+                  watched={movie.watched}
+                  favorite={movie.favorite}
+                  onToggleWatched={() => toggle(movie.id, "watched")}
+                  onToggleFavorite={() => toggle(movie.id, "favorite")}
+                />
+              ))}
+            </div>
+
+            {/* Repère surveillé pour déclencher le chargement de la suite */}
+            <div ref={sentinelRef} aria-hidden="true" />
+
+            <div className="flex min-h-20 items-center justify-center py-6">
+              {loadingMore && (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 text-sm text-muted-foreground"
+                >
+                  <Loader2 className="size-4 animate-spin" />
+                  Chargement…
+                </p>
+              )}
+
+              {moreError && (
+                <div className="flex flex-col items-center gap-2">
+                  <p role="alert" className="text-sm text-destructive">
+                    {moreError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={loadMore}
+                    className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
+                  >
+                    Réessayer
+                  </button>
+                </div>
+              )}
+
+              {!hasMore && !loading && !loadingMore && !moreError && (
+                <p className="text-sm text-muted-foreground">
+                  Fin des résultats.
+                </p>
+              )}
+            </div>
+          </>
         )}
       </section>
     </div>

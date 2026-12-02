@@ -30,7 +30,8 @@ function toMovie(movie) {
         poster: movie.poster_path ? `${POSTER_BASE_URL}${movie.poster_path}` : null,
         title: movie.title,
         description: movie.overview,
-        tmdbRating: movie.vote_count > 0 ? movie.vote_average : null, // Pas de votes = pas de note à afficher (TMDB renvoie 0)
+        // Pas de votes = pas de note à afficher (TMDB renvoie 0)
+        tmdbRating: movie.vote_count > 0 ? movie.vote_average : null,
         userRating: null,
         watched: false,
         favorite: false,
@@ -49,6 +50,6 @@ export async function getPopularMovies(page = 1, { signal } = {}) {
     return toResult(await get("/movies/popular", { page }, signal))
 }
 
-export async function searchMovies(q, { signal } = {}) {
-    return toResult(await get("/movies/search", { q }, signal))
+export async function searchMovies(q, page = 1, { signal } = {}) {
+    return toResult(await get("/movies/search", { q, page }, signal))
 }
