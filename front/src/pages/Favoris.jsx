@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import MovieCard from "@/components/MovieCard"
-import { listFavorites, removeFavorite } from "@/lib/favorites"
+import { listFavorites, removeFavorite } from "@/lib/myMovies"
 
 export default function Favoris() {
   const [favorites, setFavorites] = useState([])
