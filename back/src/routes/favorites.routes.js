@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { addFavorite, listFavorites, FavoriteAlreadyExistsError } from '../services/favorites.service.js'
+import { addFavorite, listFavorites, FavoriteAlreadyExistsError, removeFavorite } from '../services/favorites.service.js'
 
 const router = Router()
 
@@ -32,8 +32,27 @@ router.post('/', async (req, res) => {
     return res.status(201).json(favorite)
   } catch (err) {
     if (err instanceof FavoriteAlreadyExistsError) {
-      return res.status(409).json({ error: { message: err.message, code: 'CONFLICT' } })
+      return res.status(409).json({ error: { message: err.message, code: 'ALREADY_EXISTS' } }) 
     }
+    console.error(err)
+    return res.status(500).json({ error: { message: 'Erreur serveur', code: 'INTERNAL_ERROR' } })
+  }
+})
+
+router.delete('/:id/', async (req, res) => {
+  const id = parseInt(req.params.id, 10)
+  if (isNaN(id)) {
+    return res.status(400).json({ error: { message: 'ID invalide', code: 'BAD_REQUEST' } })
+  }
+
+  try {
+
+    const count = await removeFavorite(req.userId, id);
+    if (count=== 0) {
+      return res.status(404).json({ error: { message: 'Favori non trouvé', code: 'NOT_FOUND' } })
+    }
+    return res.status(204).end();
+  } catch (err) {
     console.error(err)
     return res.status(500).json({ error: { message: 'Erreur serveur', code: 'INTERNAL_ERROR' } })
   }
