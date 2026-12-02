@@ -8,8 +8,6 @@ const router = Router()
 const addFavoriteSchema = z.object({
   tmdbId: z.number().int().positive(),
   type: z.enum(['movie', 'tv']),
-  rating: z.number().int().min(1).max(5).optional(),
-  comment: z.string().max(1000).optional(),
 })
 
 router.get('/', async (req, res) => {

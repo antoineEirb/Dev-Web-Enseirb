@@ -44,8 +44,6 @@ export default function Favoris() {
             id={fav.type === "movie" ? fav.tmdbId : undefined} // détails : films seulement
             poster={fav.poster}
             title={fav.title ?? `#${fav.tmdbId}`}
-            userRating={fav.rating}
-            userComment={fav.comment ?? ""}
             favorite
             onToggleFavorite={() => handleRemove(fav)}
           />

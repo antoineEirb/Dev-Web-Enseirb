@@ -3,10 +3,10 @@ import { prisma } from '../db.js'
 export class FavoriteAlreadyExistsError extends Error {}
 export class FavoriteRemoveError extends Error {}
 
-export async function addFavorite(userId, { tmdbId, type, rating, comment }) {
+export async function addFavorite(userId, { tmdbId, type }) {
   try {
     return await prisma.favorite.create({
-      data: { userId, tmdbId, type, rating, comment },
+      data: { userId, tmdbId, type },
     })
   } catch (err) {
     if (err.code === 'P2002') {
