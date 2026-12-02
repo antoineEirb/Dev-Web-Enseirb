@@ -17,14 +17,16 @@ export async function addFavorite(userId, { tmdbId, type, rating, comment }) {
 }
 
 
-export async function removeFavorite(userId,tmdbId ,type) {
+export async function removeFavorite(userId,id) {
   try {
-    return await prisma.favorite.delete({
-      where: { userId_tmdbId_type: { userId, tmdbId, type } },
+    const {count} =  await prisma.favorite.deleteMany({
+      where: { id, userId },
     })
+    return count;
   } catch (err) {
     console.log(err);
     throw new FavoriteRemoveError('Problème lors de la suppression du favori')
-    
+
   }
+ 
 }
