@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
+import GenreFilter from "@/components/GenreFilter"
 import { getPopularMovies, searchMovies } from "@/lib/movies"
 import { useFavorites } from "@/hooks/useFavorites"
 import { saveComment, saveRating, saveWatched } from "@/lib/myMovies"
@@ -20,6 +21,7 @@ export default function Accueil() {
   const [movies, setMovies] = useState([])
   const [page, setPage] = useState(0) // dernière page chargée (0 = aucune)
   const [totalPages, setTotalPages] = useState(1)
+  const [selectedGenres, setSelectedGenres] = useState([])
   const [loading, setLoading] = useState(true) // chargement de la 1re page
   const [loadingMore, setLoadingMore] = useState(false) // pages suivantes
   const [error, setError] = useState(null) // erreur sur la 1re page
@@ -142,6 +144,13 @@ export default function Accueil() {
 
   return (
     <div className="flex flex-1">
+      {/* Colonne des filtres */}
+      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 self-start border-r p-6 md:block">
+        <GenreFilter
+          selectedGenres={selectedGenres}
+          onChange={setSelectedGenres}
+        />
+      </aside>
       {/* Recherche + grille */}
       <section className="flex-1 px-6 py-4 md:px-12">
         <div className="relative mx-auto max-w-xl">
