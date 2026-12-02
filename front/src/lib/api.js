@@ -1,6 +1,10 @@
 // Adapte l'URL à ton serveur (ou définis VITE_API_URL dans un fichier .env)
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api"
 
+// Racine du back, sans /api (pour /me/favorites)
+export const BACKEND_URL =
+  import.meta.env.VITE_BACKEND_URL ?? "http://localhost:3000"
+
 const ACCESS_KEY = "accessToken"
 const REFRESH_KEY = "refreshToken"
 
@@ -22,10 +26,14 @@ export const tokens = {
 }
 
 // Requête JSON de base. Lève une Error avec le message renvoyé par le back.
-async function request(path, { method = "GET", body, token } = {}) {
+// baseUrl : permet de viser une autre racine que /api (par défaut API_URL).
+async function request(
+  path,
+  { method = "GET", body, token, baseUrl = API_URL } = {}
+) {
   let res
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    res = await fetch(`${baseUrl}${path}`, {
       method,
       headers: {
         ...(body && { "Content-Type": "application/json" }),
@@ -39,7 +47,10 @@ async function request(path, { method = "GET", body, token } = {}) {
 
   const data = res.status === 204 ? null : await res.json().catch(() => null)
   if (!res.ok) {
-    const error = new Error(data?.error ?? "Une erreur est survenue")
+    // Le back renvoie soit { error: "..." }, soit { error: { message, code } }
+    const message =
+      typeof data?.error === "string" ? data.error : data?.error?.message
+    const error = new Error(message ?? "Une erreur est survenue")
     error.status = res.status
     throw error
   }
@@ -56,8 +67,6 @@ async function refreshTokens() {
   tokens.set(data)
 }
 
-// Requête authentifiée : si l'access token est expiré (401),
-// on le renouvelle une fois puis on retente.
 export async function authRequest(path, options = {}) {
   try {
     return await request(path, { ...options, token: tokens.access })
