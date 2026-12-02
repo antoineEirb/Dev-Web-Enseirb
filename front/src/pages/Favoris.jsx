@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react"
 import MovieCard from "@/components/MovieCard"
-import { listFavorites, removeFavorite, saveWatched } from "@/lib/myMovies"
+import { listFavorites, removeFavorite, saveComment, saveRating } from "@/lib/myMovies"
+import { useViews } from "@/hooks/useViews"
 
 export default function Favoris() {
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [sortBy, setSortBy] = useState("recent") // "recent" ou "old"
+  const [noteOrder, setNoteOrder] = useState("none") // "none", "best" ou "worst"
+  const [dateOrder, setDateOrder] = useState("recent") // "recent" ou "old"
+  // « Vu », note et commentaire : hook de Rodolphe (comme sur l'accueil)
+  const { views, toggleView, patchView, error: viewsError } = useViews()
 
   // Au chargement de la page : on récupère les favoris
   useEffect(() => {
@@ -26,25 +30,48 @@ export default function Favoris() {
     })
   }
 
-  // Clic sur l'œil : comme sur l'accueil, on appelle saveWatched (Antoine) puis on met à jour la carte.
-  // Tant que saveWatched est vide (pas encore de back pour le « vu »), rien n'est enregistré.
-  const handleToggleWatched = async (fav) => {
-    const watched = !fav.watched
+  // Note et commentaire : même logique que l'accueil (le film doit d'abord être marqué « vu »)
+  const changeView = async (tmdbId, patch, saveFn) => {
+    const view = views.get(tmdbId)
+    if (view?.watched !== true || view?.id === undefined) {
+      return setError("Veuillez marquer le film comme vu dans un premier temps")
+    }
     setError(null)
     try {
-      await saveWatched(fav.tmdbId, watched)
-      setFavorites((list) => list.map((f) => (f.id === fav.id ? { ...f, watched } : f)))
+      await saveFn(view.id)
+      patchView(tmdbId, patch)
     } catch (err) {
       setError(err.message)
     }
   }
+  const changeRating = (tmdbId, rating) =>
+    changeView(tmdbId, { rating }, (viewId) => saveRating(viewId, rating))
+  const changeComment = (tmdbId, comment) =>
+    changeView(tmdbId, { comment }, (viewId) => saveComment(viewId, comment))
 
-  // Liste affichée : triée par date d'ajout ([...] = copie, pour ne pas modifier l'état directement)
-  const shown = [...favorites].sort((a, b) =>
-      sortBy === "recent"
-        ? new Date(b.createdAt) - new Date(a.createdAt)
-        : new Date(a.createdAt) - new Date(b.createdAt)
-    )
+  // Note d'un favori (celle du « vu »), ou null s'il n'est pas noté
+  const noteOf = (fav) => views.get(fav.tmdbId)?.rating ?? null
+
+  // Tri par ancienneté, selon le menu « Date d'ajout »
+  const byDate = (a, b) => {
+    const diff = new Date(b.createdAt) - new Date(a.createdAt) // plus récent d'abord
+    return dateOrder === "recent" ? diff : -diff
+  }
+
+  // Tri par note, selon le menu « Note » (les films sans note toujours à la fin)
+  const byNote = (a, b) => {
+    const na = noteOf(a)
+    const nb = noteOf(b)
+    if (na === nb) return 0 // même note (ou aucune des deux) : la date départagera
+    if (na === null) return 1
+    if (nb === null) return -1
+    return noteOrder === "best" ? nb - na : na - nb
+  }
+
+  // Liste affichée : d'abord la note (si choisie), puis la date ([...] = copie, pour ne pas modifier l'état)
+  const shown = [...favorites].sort(
+    (a, b) => (noteOrder !== "none" ? byNote(a, b) : 0) || byDate(a, b)
+  )
 
   return (
     <section className="flex-1 px-6 py-8 md:px-16">
@@ -52,18 +79,31 @@ export default function Favoris() {
 
       {loading && <p className="mt-4 text-muted-foreground">Chargement…</p>}
       {error && <p className="mt-4 text-red-500">{error}</p>}
+      {viewsError && <p className="mt-4 text-red-500">{viewsError}</p>}
       {!loading && !error && favorites.length === 0 && (
         <p className="mt-4 text-muted-foreground">Aucun favori pour l'instant.</p>
       )}
 
-      {/* Tri par date */}
+      {/* Deux tris : par note et par date d'ajout */}
       {favorites.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
-            Trier par :
+            Note :
             <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
+              value={noteOrder}
+              onChange={(e) => setNoteOrder(e.target.value)}
+              className="rounded-md border bg-background px-2 py-1"
+            >
+              <option value="none">—</option>
+              <option value="best">Meilleure note</option>
+              <option value="worst">Moins bonne note</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            Date d'ajout :
+            <select
+              value={dateOrder}
+              onChange={(e) => setDateOrder(e.target.value)}
               className="rounded-md border bg-background px-2 py-1"
             >
               <option value="recent">Plus récents</option>
@@ -82,8 +122,13 @@ export default function Favoris() {
             id={fav.type === "movie" ? fav.tmdbId : undefined} // détails : films seulement
             title={fav.title ?? `#${fav.tmdbId}`}
             favorite
+            watched={views.get(fav.tmdbId)?.watched === true}
+            userRating={views.get(fav.tmdbId)?.rating ?? null}
+            userComment={views.get(fav.tmdbId)?.comment ?? ""}
             onToggleFavorite={() => handleRemove(fav)}
-            onToggleWatched={() => handleToggleWatched(fav)}
+            onToggleWatched={() => toggleView(fav.tmdbId)}
+            onChangeRating={(rating) => changeRating(fav.tmdbId, rating)}
+            onChangeComment={(comment) => changeComment(fav.tmdbId, comment)}
           />
         ))}
       </div>
