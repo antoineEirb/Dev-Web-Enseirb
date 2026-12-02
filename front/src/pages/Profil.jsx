@@ -52,7 +52,8 @@ export default function Profil() {
               <p className="mt-1">
                 {ACTION_LABELS[log.action] ?? log.action}
                 {log.rating && <> • ★ {log.rating}/5</>}
-                {log.commentAdded && <> • Commentaire ajouté</>}
+                {/* pas d'indication en double si l'action est déjà « Commentaire ajouté » */}
+                {log.commentAdded && log.action !== "COMMENT_ADDED" && <> • Commentaire ajouté</>}
               </p>
             </div>
           </li>
