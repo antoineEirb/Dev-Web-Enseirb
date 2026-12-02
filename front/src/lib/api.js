@@ -75,4 +75,5 @@ export const api = {
     request("/auth/login", { method: "POST", body: { email, password } }),
   logout: () => request("/auth/logout", { method: "POST" }),
   me: () => authRequest("/auth/me"),
+  log: () => authRequest("/me/log"),
 }
