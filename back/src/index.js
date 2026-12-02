@@ -2,7 +2,7 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import authRouter, { requireAuth } from './auth.js'
-import searchContent from './tmdb.js'
+import moviesRouter from './routes/movies.routes.js'
 import favoritesRouter from './routes/favorites.routes.js'
 import logRouter from './routes/log.routes.js'
 import { logFavoriteAction } from './middlewares/log.js'
@@ -17,13 +17,7 @@ app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRouter)
 app.use('/me/favorites', requireAuth, logFavoriteAction, favoritesRouter)
 app.use('/api/me/log', requireAuth, logRouter)
-
-
-app.get('/movies/search', async (req, res) => {
-    let reqRes = await searchContent(req.query.q);
-    res.status(200);
-    res.send(reqRes);
-})
+app.use('/movies', moviesRouter)
 
 
 const port = process.env.PORT || 3000

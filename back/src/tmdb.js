@@ -1,27 +1,53 @@
 import 'dotenv/config'
 
-export default async function searchContent(keywords) {
+// Erreur renvoyée quand TMDB répond avec un statut d'erreur
+export class TmdbError extends Error {
+    constructor(message, status) {
+        super(message)
+        this.name = 'TmdbError'
+        this.status = status
+    }
+}
 
-    const apiKey = process.env.TMDB_API_KEY || null;
-    if (apiKey === null) {
-        console.error("an API key is needed in the fiel TMDB_API_KEY of the .env");
+// Appel générique à l'API TMDB : ajoute l'authentification, encode les paramètres et lève une TmdbError si TMDB répond par une erreur.
+async function tmdbFetch(path, params = {}) {
+    const apiKey = process.env.TMDB_API_KEY
+    if (!apiKey) {
+        throw new TmdbError('TMDB_API_KEY manquante dans le .env', 500)
     }
 
-    const url = 'https://api.themoviedb.org/3/search/movie?include_adult=false&language=fr-FR&page=1&query='+ keywords;
-    const options = {
+    const query = new URLSearchParams(params) // URLSearchParams encode correctement les espaces et les accents
+
+    const res = await fetch(`https://api.themoviedb.org/3${path}?${query}`, {
         method: 'GET',
         headers: {
             accept: 'application/json',
-            Authorization: 'Bearer '+ apiKey
-        }
-    };
+            Authorization: 'Bearer ' + apiKey,
+        },
+    })
 
-    let reqRes;
+    if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new TmdbError(body.status_message || `Erreur TMDB (${res.status})`, res.status)
+    }
 
-    await fetch(url, options)
-        .then(res => res.json())
-        .then(json => reqRes = json)
-        .catch(err => console.error(err));
-    
-    return reqRes;
+    return res.json()
+}
+
+// Recherche de films par mots-clés (20 résultats par page)
+export default function searchContent(keywords, page = 1) {
+    return tmdbFetch('/search/movie', {
+        include_adult: 'false',
+        language: 'fr-FR',
+        page: String(page),
+        query: keywords,
+    })
+}
+
+// Films populaires du moment (20 résultats par page)
+export function getPopularMovies(page = 1) {
+    return tmdbFetch('/movie/popular', {
+        language: 'fr-FR',
+        page: String(page),
+    })
 }

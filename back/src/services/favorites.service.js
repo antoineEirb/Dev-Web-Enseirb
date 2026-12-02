@@ -1,6 +1,7 @@
 import { prisma } from '../db.js'
 
 export class FavoriteAlreadyExistsError extends Error {}
+export class FavoriteRemoveError extends Error {}
 
 export async function addFavorite(userId, { tmdbId, type, rating, comment }) {
   try {
@@ -13,6 +14,21 @@ export async function addFavorite(userId, { tmdbId, type, rating, comment }) {
     }
     throw err
   }
+}
+
+
+export async function removeFavorite(userId,id) {
+  try {
+    const {count} =  await prisma.favorite.deleteMany({
+      where: { id, userId },
+    })
+    return count;
+  } catch (err) {
+    console.log(err);
+    throw new FavoriteRemoveError('Problème lors de la suppression du favori')
+
+  }
+ 
 }
 
 export async function listFavorites(userId) {
