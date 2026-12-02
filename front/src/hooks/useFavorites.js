@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useAuth } from "@/context/AuthContext"
-import { addFavorite, listFavorites, removeFavorite } from "@/lib/favorites"
+import { addFavorite, listFavorites, removeFavorite } from "@/lib/myMovies"
 
 const toMap = (list) =>
     new Map(list.filter((f) => f.type === "movie").map((f) => [f.tmdbId, f.id]))
