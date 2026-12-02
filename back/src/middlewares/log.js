@@ -47,17 +47,17 @@ export async function logFavoriteRemoved(req, res, next) {
   next()
 }
 
-//ajout d'une note existera 
+//ajout d'une note 
 export function logRatingAdded(req, res, next) {
   next()
 }
 
-//ajout d'un commentaire existera 
+//ajout d'un commentaire 
 export function logCommentAdded(req, res, next) {
   next()
 }
 
-// A faire quand la case "vu" existera 
+//la case "vu" 
 export function logWatched(req, res, next) {
   next()
 }

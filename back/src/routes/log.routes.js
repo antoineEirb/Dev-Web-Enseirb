@@ -6,17 +6,14 @@ const router = Router()
 // Taille de l'affiche TMDB (petite vignette)
 const POSTER_BASE_URL = 'https://image.tmdb.org/t/p/w185'
 
-// Infos déjà trouvées, gardées en mémoire pour ne pas redemander à TMDB (clé : "movie-603")
 const movieInfos = new Map()
 
 // Demande à TMDB le titre et l'affiche d'un film ou d'une série.
-// En cas de problème, renvoie { title: null, poster: null }.
 async function getMovieInfo(tmdbId, type) {
   const cacheKey = `${type}-${tmdbId}`
   if (movieInfos.has(cacheKey)) return movieInfos.get(cacheKey)
 
   const key = process.env.TMDB_API_KEY
-  // Clé courte (v3) -> paramètre api_key ; long jeton d'accès (v4) -> en-tête Bearer
   const isToken = key && key.length > 40
   const url = `https://api.themoviedb.org/3/${type}/${tmdbId}?language=fr-FR${isToken ? '' : `&api_key=${key}`}`
   try {
@@ -41,7 +38,7 @@ router.get('/', async (req, res) => {
       where: { userId: req.userId },
       orderBy: { createdAt: 'desc' },
     })
-    // Un film à la fois (en parallèle, certaines requêtes TMDB échouaient)
+    // Un film à la fois
     const logsWithInfo = []
     for (const log of logs) {
       logsWithInfo.push({ ...log, ...(await getMovieInfo(log.tmdbId, log.type)) })
