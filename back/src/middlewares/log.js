@@ -43,7 +43,7 @@ export async function logFavoriteRemoved(req, res, next) {
   next()
 }
 
-// Pour un PATCH /me/views/<id> : on retrouve le « vu » AVANT la modification, pour savoir quel film c'est.
+// on retrouve le  vu  AVANT la modification, pour savoir quel film c'est.
 async function findView(req) {
   if (req.foundView === undefined) {
     const id = parseInt(req.path.split('/')[1], 10)

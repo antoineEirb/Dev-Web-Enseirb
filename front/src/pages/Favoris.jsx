@@ -10,7 +10,7 @@ export default function Favoris() {
   const [noteOrder, setNoteOrder] = useState("none") // "none", "best" ou "worst"
   const [dateOrder, setDateOrder] = useState("recent") // "recent" ou "old"
   const [watchedFilter, setWatchedFilter] = useState("all") // "all", "watched" ou "notWatched"
-  // « Vu », note et commentaire : hook de Rodolphe (comme sur l'accueil)
+  // Vu , note et commentaire
   const { views, toggleView, patchView, error: viewsError } = useViews()
 
   // Au chargement de la page : on récupère les favoris
@@ -50,12 +50,12 @@ export default function Favoris() {
   const changeComment = (tmdbId, comment) =>
     changeView(tmdbId, { comment }, (viewId) => saveComment(viewId, comment))
 
-  // Note d'un favori (celle du « vu »), ou null s'il n'est pas noté
+  // Note d'un favori 
   const noteOf = (fav) => views.get(fav.tmdbId)?.rating ?? null
-  // Le favori est-il marqué « vu » ?
+  // Voir si Vu est marqué
   const isWatched = (fav) => views.get(fav.tmdbId)?.watched === true
 
-  // Filtre selon le menu « Vu »
+  // Filtre selon le menu Vu 
   const matchesWatched = (fav) =>
     watchedFilter === "all" || (watchedFilter === "watched") === isWatched(fav)
 
@@ -65,7 +65,7 @@ export default function Favoris() {
     return dateOrder === "recent" ? diff : -diff
   }
 
-  // Tri par note, selon le menu « Note » (les films sans note toujours à la fin)
+  // Tri par note
   const byNote = (a, b) => {
     const na = noteOf(a)
     const nb = noteOf(b)
