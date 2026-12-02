@@ -292,24 +292,14 @@ export default function MovieDialog({
                         onChange={(e) => setDraft(e.target.value)}
                         placeholder="Qu'avez-vous pensé de ce film ?"
                       />
-                      <div className="flex justify-end gap-2">
-                        {savedComment && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => onChangeComment?.("")}
-                          >
-                            Supprimer
-                          </Button>
-                        )}
+                      <div className="flex justify-end">
                         <Button
                           type="button"
                           size="sm"
                           disabled={!isDirty}
                           onClick={() => onChangeComment?.(draft.trim())}
                         >
-                          {savedComment ? "Modifier" : "Enregistrer"}
+                          Enregistrer
                         </Button>
                       </div>
                     </div>
