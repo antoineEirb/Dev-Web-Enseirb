@@ -3,6 +3,7 @@ import { Loader2, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
 import { getPopularMovies, searchMovies } from "@/lib/movies"
+import { useFavorites } from "@/hooks/useFavorites"
 
 // TMDB ne donne pas accès au-delà de la page 500
 const MAX_PAGES = 500
@@ -22,6 +23,9 @@ export default function Accueil() {
   const [loadingMore, setLoadingMore] = useState(false) // pages suivantes
   const [error, setError] = useState(null) // erreur sur la 1re page
   const [moreError, setMoreError] = useState(null) // erreur sur une page suivante
+
+  // Favoris de l'utilisateur (tmdbId -> id du favori en base)
+  const { favorites, toggleFavorite, error: favoritesError } = useFavorites()
 
   const sentinelRef = useRef(null)
   const controllerRef = useRef(null) // requête en cours, à annuler si la recherche change
@@ -111,7 +115,7 @@ export default function Accueil() {
       current.map((movie) => (movie.id === id ? { ...movie, ...patch } : movie))
     )
 
-  // Bascule un champ booléen (watched / favorite) pour un film.
+  // Bascule un champ booléen (watched) pour un film.
   // Plus tard : appelle aussi ton back ici.
   const toggle = (id, field) =>
     setMovies((current) =>
@@ -144,6 +148,12 @@ export default function Accueil() {
           />
         </div>
 
+        {favoritesError && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {favoritesError}
+          </p>
+        )}
+
         {error && (
           <p role="alert" className="mt-8 text-destructive">
             {error}
@@ -167,8 +177,9 @@ export default function Accueil() {
                 <MovieCard
                   key={movie.id}
                   {...movie}
+                  favorite={favorites.has(movie.id)}
                   onToggleWatched={() => toggle(movie.id, "watched")}
-                  onToggleFavorite={() => toggle(movie.id, "favorite")}
+                  onToggleFavorite={() => toggleFavorite(movie.id)}
                   onChangeRating={(rating) => update(movie.id, { userRating: rating })}
                   onChangeComment={(comment) => update(movie.id, { userComment: comment })}
                 />
