@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
 import { getPopularMovies, searchMovies } from "@/lib/movies"
 import { useFavorites } from "@/hooks/useFavorites"
+import { saveComment, saveRating, saveWatched } from "@/lib/myMovies"
 
 // TMDB ne donne pas accès au-delà de la page 500
 const MAX_PAGES = 500
@@ -26,6 +27,7 @@ export default function Accueil() {
 
   // Favoris de l'utilisateur (tmdbId -> id du favori en base)
   const { favorites, toggleFavorite, error: favoritesError } = useFavorites()
+  const [actionError, setActionError] = useState(null) // erreur vu / note / commentaire
 
   const sentinelRef = useRef(null)
   const controllerRef = useRef(null) // requête en cours, à annuler si la recherche change
@@ -115,14 +117,28 @@ export default function Accueil() {
       current.map((movie) => (movie.id === id ? { ...movie, ...patch } : movie))
     )
 
-  // Bascule un champ booléen (watched) pour un film.
-  // Plus tard : appelle aussi ton back ici.
-  const toggle = (id, field) =>
-    setMovies((current) =>
-      current.map((movie) =>
-        movie.id === id ? { ...movie, [field]: !movie[field] } : movie
-      )
-    )
+  // Enregistre d'abord (back), puis met à jour l'affichage si ça a réussi.
+  // En cas d'erreur, l'ancienne valeur est conservée.
+  const save = async (id, patch, saveFn) => {
+    setActionError(null)
+    try {
+      await saveFn()
+      update(id, patch)
+    } catch (err) {
+      setActionError(err.message)
+    }
+  }
+
+  const changeWatched = (movie) => {
+    const watched = !movie.watched
+    return save(movie.id, { watched }, () => saveWatched(movie.id, watched))
+  }
+
+  const changeRating = (movie, rating) =>
+    save(movie.id, { userRating: rating }, () => saveRating(movie.id, rating))
+
+  const changeComment = (movie, comment) =>
+    save(movie.id, { userComment: comment }, () => saveComment(movie.id, comment))
 
   return (
     <div className="flex flex-1">
@@ -154,6 +170,12 @@ export default function Accueil() {
           </p>
         )}
 
+        {actionError && (
+          <p role="alert" className="mt-4 text-sm text-destructive">
+            {actionError}
+          </p>
+        )}
+
         {error && (
           <p role="alert" className="mt-8 text-destructive">
             {error}
@@ -178,10 +200,10 @@ export default function Accueil() {
                   key={movie.id}
                   {...movie}
                   favorite={favorites.has(movie.id)}
-                  onToggleWatched={() => toggle(movie.id, "watched")}
+                  onToggleWatched={() => changeWatched(movie)}
                   onToggleFavorite={() => toggleFavorite(movie.id)}
-                  onChangeRating={(rating) => update(movie.id, { userRating: rating })}
-                  onChangeComment={(comment) => update(movie.id, { userComment: comment })}
+                  onChangeRating={(rating) => changeRating(movie, rating)}
+                  onChangeComment={(comment) => changeComment(movie, comment)}
                 />
               ))}
             </div>
