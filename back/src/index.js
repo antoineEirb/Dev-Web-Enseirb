@@ -15,7 +15,7 @@ app.use(express.json())
 
 app.get('/api/health', (req, res) => res.json({ ok: true }))
 app.use('/api/auth', authRouter)
-app.use('/me/favorites', requireAuth, logFavoriteAction, logFavoriteRemoved, favoritesRouter)
+app.use('/api/me/favorites', requireAuth, logFavoriteAction, logFavoriteRemoved, favoritesRouter)
 app.use('/api/me/log', requireAuth, logRouter)
 app.use('/movies', moviesRouter)
 

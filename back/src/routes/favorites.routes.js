@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { addFavorite, listFavorites, FavoriteAlreadyExistsError, removeFavorite } from '../services/favorites.service.js'
+import { getMovieInfo } from '../services/movieInfo.service.js'
 
 const router = Router()
 
@@ -14,7 +15,12 @@ const addFavoriteSchema = z.object({
 router.get('/', async (req, res) => {
   try {
     const favorites = await listFavorites(req.userId)
-    return res.status(200).json(favorites)
+    // Un film à la fois : on ajoute titre + affiche
+    const favoritesWithInfo = []
+    for (const fav of favorites) {
+      favoritesWithInfo.push({ ...fav, ...(await getMovieInfo(fav.tmdbId, fav.type)) })
+    }
+    return res.status(200).json(favoritesWithInfo)
   } catch (err) {
     console.error(err)
     return res.status(500).json({ error: { message: 'Erreur serveur', code: 'INTERNAL_ERROR' } })

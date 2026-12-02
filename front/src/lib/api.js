@@ -76,4 +76,5 @@ export const api = {
   logout: () => request("/auth/logout", { method: "POST" }),
   me: () => authRequest("/auth/me"),
   log: () => authRequest("/me/log"),
+  favorites: () => authRequest("/me/favorites"),
 }
