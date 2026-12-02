@@ -6,6 +6,9 @@ const ACTION_LABELS = {
   FAVORITE_ADDED: "Ajouté aux favoris",
   FAVORITE_REMOVED: "Retiré des favoris",
   WATCHED: "Vu",
+  UNWATCHED: "Retiré des vus",
+  RATING_ADDED: "Note ajoutée",
+  COMMENT_ADDED: "Commentaire ajouté",
 }
 
 export default function Profil() {
