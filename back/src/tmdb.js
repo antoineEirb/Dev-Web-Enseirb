@@ -34,12 +34,12 @@ async function tmdbFetch(path, params = {}) {
     return res.json()
 }
 
-// Recherche de films par mots-clés
-export default function searchContent(keywords) {
+// Recherche de films par mots-clés (20 résultats par page)
+export default function searchContent(keywords, page = 1) {
     return tmdbFetch('/search/movie', {
         include_adult: 'false',
         language: 'fr-FR',
-        page: '1',
+        page: String(page),
         query: keywords,
     })
 }
