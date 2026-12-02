@@ -126,17 +126,9 @@ export default function Accueil() {
 
   return (
     <div className="flex flex-1">
-      {/* Colonne des filtres */}
-      <aside className="hidden w-60 shrink-0 border-r p-6 md:block">
-        <h2 className="text-xl font-medium underline underline-offset-4">
-          Filtres
-        </h2>
-        {/* Tes filtres viendront ici */}
-      </aside>
-
       {/* Recherche + grille */}
       <section className="flex-1 px-6 py-4 md:px-12">
-        <div className="relative max-w-xl">
+        <div className="relative mx-auto max-w-xl">
           <Search className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
