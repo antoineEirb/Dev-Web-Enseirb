@@ -104,6 +104,13 @@ export default function Accueil() {
     return () => observer.disconnect()
   }, [hasMore, loading, loadingMore, moreError, loadMore])
 
+  // Modifie un ou plusieurs champs d'un film (userRating, userComment...).
+  // Plus tard : appelle aussi ton back ici.
+  const update = (id, patch) =>
+    setMovies((current) =>
+      current.map((movie) => (movie.id === id ? { ...movie, ...patch } : movie))
+    )
+
   // Bascule un champ booléen (watched / favorite) pour un film.
   // Plus tard : appelle aussi ton back ici.
   const toggle = (id, field) =>
@@ -159,15 +166,11 @@ export default function Accueil() {
               {movies.map((movie) => (
                 <MovieCard
                   key={movie.id}
-                  poster={movie.poster}
-                  title={movie.title}
-                  description={movie.description}
-                  userRating={movie.userRating}
-                  tmdbRating={movie.tmdbRating}
-                  watched={movie.watched}
-                  favorite={movie.favorite}
+                  {...movie}
                   onToggleWatched={() => toggle(movie.id, "watched")}
                   onToggleFavorite={() => toggle(movie.id, "favorite")}
+                  onChangeRating={(rating) => update(movie.id, { userRating: rating })}
+                  onChangeComment={(comment) => update(movie.id, { userComment: comment })}
                 />
               ))}
             </div>

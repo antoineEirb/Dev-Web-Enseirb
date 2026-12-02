@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import searchContent, { getPopularMovies, TmdbError } from '../tmdb.js'
+import searchContent, { getMovieDetails, getPopularMovies, TmdbError } from '../tmdb.js'
 
 const router = Router()
 
@@ -48,6 +48,25 @@ router.get('/popular', async (req, res) => {
         const results = await getPopularMovies(page)
         return res.status(200).json(results)
     } catch (err) {
+        return sendMoviesError(err, res)
+    }
+})
+
+// GET /movies/603 : détails d'un film (durée, budget, casting...)
+router.get('/:id', async (req, res) => {
+    const id = Number.parseInt(req.params.id, 10)
+    if (!Number.isInteger(id) || id < 1 || String(id) !== req.params.id) {
+        return res.status(400).json({ error: 'Identifiant de film invalide' })
+    }
+
+    try {
+        const movie = await getMovieDetails(id)
+        return res.status(200).json(movie)
+    } catch (err) {
+        // Film inexistant côté TMDB
+        if (err instanceof TmdbError && err.status === 404) {
+            return res.status(404).json({ error: 'Film introuvable' })
+        }
         return sendMoviesError(err, res)
     }
 })

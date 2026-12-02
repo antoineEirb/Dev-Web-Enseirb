@@ -51,3 +51,10 @@ export function getPopularMovies(page = 1) {
         page: String(page),
     })
 }
+// Détails d'un film : durée, budget, recettes, genres, casting et équipe (credits)
+export function getMovieDetails(id) {
+    return tmdbFetch(`/movie/${id}`, {
+        language: 'fr-FR',
+        append_to_response: 'credits',
+    })
+}
