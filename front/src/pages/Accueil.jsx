@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Loader2, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
-import { getPopularMovies, searchMovies } from "@/lib/movies"
+import GenreFilter from "@/components/GenreFilter"
+import { getPopularMovies, searchMovies, discoverMovies } from "@/lib/movies"
 import { useFavorites } from "@/hooks/useFavorites"
 import { saveComment, saveRating } from "@/lib/myMovies"
 import {useViews} from "@/hooks/useViews"
@@ -10,17 +11,25 @@ import {useViews} from "@/hooks/useViews"
 // TMDB ne donne pas accès au-delà de la page 500
 const MAX_PAGES = 500
 
-// Recherche vide : films populaires. Sinon : recherche TMDB.
-const fetchPage = (query, page, signal) =>
-  query
-    ? searchMovies(query, page, { signal })
-    : getPopularMovies(page, { signal })
+// Recherche vide : films populaires. Texte : recherche TMDB, Si Genre et pas de texte on filtre par genre.
+const fetchPage = (query, genres, page, signal) => {
+    if (query) {
+        return searchMovies(query, page, { signal })
+    }
+
+    if (genres.length > 0) {
+        return discoverMovies(genres, page, { signal })
+    }
+
+    return getPopularMovies(page, { signal })
+}
 
 export default function Accueil() {
   const [search, setSearch] = useState("")
   const [movies, setMovies] = useState([])
   const [page, setPage] = useState(0) // dernière page chargée (0 = aucune)
   const [totalPages, setTotalPages] = useState(1)
+  const [selectedGenres, setSelectedGenres] = useState([])
   const [loading, setLoading] = useState(true) // chargement de la 1re page
   const [loadingMore, setLoadingMore] = useState(false) // pages suivantes
   const [error, setError] = useState(null) // erreur sur la 1re page
@@ -49,7 +58,7 @@ export default function Accueil() {
     setError(null)
     setMoreError(null)
 
-    fetchPage(query, 1, controller.signal)
+    fetchPage(query, selectedGenres, 1, controller.signal)
       .then((result) => {
         setMovies(result.movies)
         setPage(1)
@@ -67,7 +76,7 @@ export default function Accueil() {
       })
 
     return () => controllerRef.current?.abort()
-  }, [query])
+  }, [query, selectedGenres])
 
   // Charge la page suivante et l'ajoute à la suite, sans doublon
   // (TMDB peut renvoyer le même film sur deux pages).
@@ -78,7 +87,7 @@ export default function Accueil() {
     setLoadingMore(true)
     setMoreError(null)
     try {
-      const result = await fetchPage(query, page + 1, controller.signal)
+      const result = await fetchPage(query, selectedGenres, page + 1, controller.signal)
       setMovies((current) => {
         const known = new Set(current.map((movie) => movie.id))
         return [
@@ -94,7 +103,7 @@ export default function Accueil() {
     } finally {
       if (!controller.signal.aborted) setLoadingMore(false)
     }
-  }, [query, page])
+  }, [query, selectedGenres, page])
 
   // Quand le bas de la liste approche (600 px avant), on charge la suite :
   // la page suivante est prête avant que l'utilisateur n'arrive en bas.
@@ -158,6 +167,13 @@ export default function Accueil() {
 
   return (
     <div className="flex flex-1">
+      {/* Colonne des filtres */}
+      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 self-start border-r p-6 md:block">
+        <GenreFilter
+          selectedGenres={selectedGenres}
+          onChange={setSelectedGenres}
+        />
+      </aside>
       {/* Recherche + grille */}
       <section className="flex-1 px-6 py-4 md:px-12">
         <div className="relative mx-auto max-w-xl">

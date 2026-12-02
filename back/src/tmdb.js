@@ -51,6 +51,16 @@ export function getPopularMovies(page = 1) {
         page: String(page),
     })
 }
+
+// Recherche de films selon plusieurs genres (20 résultats par page)
+export function discoverMovies(genres, page = 1) {
+    return tmdbFetch('/discover/movie', {
+        language: 'fr-FR',
+        page: String(page),
+        with_genres: genres,
+    })
+}
+
 // Détails d'un film : durée, budget, recettes, genres, casting et équipe (credits)
 export function getMovieDetails(id) {
     return tmdbFetch(`/movie/${id}`, {
