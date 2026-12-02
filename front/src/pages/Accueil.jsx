@@ -3,18 +3,25 @@ import { Loader2, Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import MovieCard from "@/components/MovieCard"
 import GenreFilter from "@/components/GenreFilter"
-import { getPopularMovies, searchMovies } from "@/lib/movies"
+import { getPopularMovies, searchMovies, discoverMovies } from "@/lib/movies"
 import { useFavorites } from "@/hooks/useFavorites"
 import { saveComment, saveRating, saveWatched } from "@/lib/myMovies"
 
 // TMDB ne donne pas accès au-delà de la page 500
 const MAX_PAGES = 500
 
-// Recherche vide : films populaires. Sinon : recherche TMDB.
-const fetchPage = (query, page, signal) =>
-  query
-    ? searchMovies(query, page, { signal })
-    : getPopularMovies(page, { signal })
+// Recherche vide : films populaires. Texte : recherche TMDB, Si Genre et pas de texte on filtre par genre.
+const fetchPage = (query, genres, page, signal) => {
+    if (query) {
+        return searchMovies(query, page, { signal })
+    }
+
+    if (genres.length > 0) {
+        return discoverMovies(genres, page, { signal })
+    }
+
+    return getPopularMovies(page, { signal })
+}
 
 export default function Accueil() {
   const [search, setSearch] = useState("")
@@ -49,7 +56,7 @@ export default function Accueil() {
     setError(null)
     setMoreError(null)
 
-    fetchPage(query, 1, controller.signal)
+    fetchPage(query, selectedGenres, 1, controller.signal)
       .then((result) => {
         setMovies(result.movies)
         setPage(1)
@@ -67,7 +74,7 @@ export default function Accueil() {
       })
 
     return () => controllerRef.current?.abort()
-  }, [query])
+  }, [query, selectedGenres])
 
   // Charge la page suivante et l'ajoute à la suite, sans doublon
   // (TMDB peut renvoyer le même film sur deux pages).
@@ -78,7 +85,7 @@ export default function Accueil() {
     setLoadingMore(true)
     setMoreError(null)
     try {
-      const result = await fetchPage(query, page + 1, controller.signal)
+      const result = await fetchPage(query, selectedGenres, page + 1, controller.signal)
       setMovies((current) => {
         const known = new Set(current.map((movie) => movie.id))
         return [
@@ -94,7 +101,7 @@ export default function Accueil() {
     } finally {
       if (!controller.signal.aborted) setLoadingMore(false)
     }
-  }, [query, page])
+  }, [query, selectedGenres, page])
 
   // Quand le bas de la liste approche (600 px avant), on charge la suite :
   // la page suivante est prête avant que l'utilisateur n'arrive en bas.

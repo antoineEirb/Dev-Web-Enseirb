@@ -1,26 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox"
-
-const TMDB_GENRES = [
-    { id: 28, name: "Action" },
-    { id: 12, name: "Aventure" },
-    { id: 16, name: "Animation" },
-    { id: 35, name: "Comédie" },
-    { id: 80, name: "Crime" },
-    { id: 99, name: "Documentaire" },
-    { id: 18, name: "Drame" },
-    { id: 10751, name: "Familial" },
-    { id: 14, name: "Fantastique" },
-    { id: 36, name: "Histoire" },
-    { id: 27, name: "Horreur" },
-    { id: 10402, name: "Musique" },
-    { id: 9648, name: "Mystère" },
-    { id: 10749, name: "Romance" },
-    { id: 878, name: "Science-fiction" },
-    { id: 10770, name: "Téléfilm" },
-    { id: 53, name: "Thriller" },
-    { id: 10752, name: "Guerre" },
-    { id: 37, name: "Western" },
-]
+import { GENRES } from "@/lib/movies"
 
 export default function GenreFilter({
     selectedGenres = [],
@@ -51,27 +30,31 @@ export default function GenreFilter({
             </div>
 
             <div className="space-y-3">
-                {TMDB_GENRES.map((genre) => (
-                    <div
-                        key={genre.id}
-                        className="flex items-center gap-2"
-                    >
-                        <Checkbox
-                            id={`genre-${genre.id}`}
-                            checked={selectedGenres.includes(genre.id)}
-                            onCheckedChange={(checked) =>
-                                handleChange(genre.id, checked === true)
-                            }
-                        />
+                {Object.entries(GENRES).map(([id, name]) => {
+                    const genreId = Number(id)
 
-                        <label
-                            htmlFor={`genre-${genre.id}`}
-                            className="cursor-pointer text-sm leading-none"
+                    return (
+                        <div
+                            key={genreId}
+                            className="flex items-center gap-2"
                         >
-                            {genre.name}
-                        </label>
-                    </div>
-                ))}
+                            <Checkbox
+                                id={`genre-${genreId}`}
+                                checked={selectedGenres.includes(genreId)}
+                                onCheckedChange={(checked) =>
+                                    handleChange(genreId, checked === true)
+                                }
+                            />
+
+                            <label
+                                htmlFor={`genre-${genreId}`}
+                                className="cursor-pointer text-sm leading-none"
+                            >
+                                {name}
+                            </label>
+                        </div>
+                    )
+                })}
             </div>
         </div>
     )

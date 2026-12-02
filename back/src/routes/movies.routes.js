@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import searchContent, { getMovieDetails, getPopularMovies, TmdbError } from '../tmdb.js'
+import searchContent, { getMovieDetails, getPopularMovies, discoverMovies, TmdbError } from '../tmdb.js'
 
 const router = Router()
 
@@ -46,6 +46,28 @@ router.get('/popular', async (req, res) => {
 
     try {
         const results = await getPopularMovies(page)
+        return res.status(200).json(results)
+    } catch (err) {
+        return sendMoviesError(err, res)
+    }
+})
+
+// GET /movies/discover?genres=28,12&page=1
+router.get('/discover', async (req, res) => {
+    const genres = req.query.genres
+
+    if (typeof genres !== 'string' || !genres.trim()) {
+        return res.status(400).json({ error: 'Paramètre genres requis' })
+    }
+
+    const page = parsePage(req.query.page)
+
+    if (page === null) {
+        return res.status(400).json({ error: 'Paramètre page invalide (1 à 500)' })
+    }
+
+    try {
+        const results = await discoverMovies(genres.trim(), page)
         return res.status(200).json(results)
     } catch (err) {
         return sendMoviesError(err, res)

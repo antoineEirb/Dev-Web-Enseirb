@@ -10,7 +10,7 @@ const POSTER_BASE_URL = "https://image.tmdb.org/t/p/w342"
 const PROFILE_BASE_URL = "https://image.tmdb.org/t/p/w185"
 
 // Genres TMDB (les listes ne renvoient que des ids)
-const GENRES = {
+export const GENRES = {
     28: "Action", 12: "Aventure", 16: "Animation", 35: "Comédie", 80: "Crime",
     99: "Documentaire", 18: "Drame", 10751: "Familial", 14: "Fantastique",
     36: "Histoire", 27: "Horreur", 10402: "Musique", 9648: "Mystère",
@@ -69,6 +69,13 @@ function toResult(data) {
 
 export async function getPopularMovies(page = 1, { signal } = {}) {
     return toResult(await get("/movies/popular", { page }, signal))
+}
+
+export async function discoverMovies(genres, page = 1, { signal } = {}) {
+    return toResult(await get("/movies/discover", {
+        genres: genres.join(","),
+        page,
+    }, signal))
 }
 
 export async function searchMovies(q, page = 1, { signal } = {}) {
