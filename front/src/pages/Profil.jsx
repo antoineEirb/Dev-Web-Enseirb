@@ -5,7 +5,10 @@ import { api } from "@/lib/api"
 const ACTION_LABELS = {
   FAVORITE_ADDED: "Ajouté aux favoris",
   FAVORITE_REMOVED: "Retiré des favoris",
-  WATCHED: "Vu",
+  WATCHED: "Marqué comme vu",
+  UNWATCHED: "Retiré des vus",
+  RATING_ADDED: "Note ajoutée",
+  COMMENT_ADDED: "Commentaire ajouté",
 }
 
 export default function Profil() {
@@ -49,7 +52,8 @@ export default function Profil() {
               <p className="mt-1">
                 {ACTION_LABELS[log.action] ?? log.action}
                 {log.rating && <> • ★ {log.rating}/5</>}
-                {log.commentAdded && <> • Commentaire ajouté</>}
+                {/* pas d'indication en double si l'action est déjà « Commentaire ajouté » */}
+                {log.commentAdded && log.action !== "COMMENT_ADDED" && <> • Commentaire ajouté</>}
               </p>
             </div>
           </li>
