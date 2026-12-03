@@ -13,6 +13,42 @@ Compte de démo : `alice@example.org` / `Passw0rd!`
 
 Autres commandes : `npm run lint`, `npm test`, `npm run db:reset -w back` (vide et recrée la base).
 
+## documentation de l'API
+
+- Page web interactive (Swagger UI) : http://localhost:3000/docs (l'API doit être lancée)
+  - « Try it out » permet d'essayer une route directement depuis la page
+  - pour les routes protégées : se connecter avec `POST /api/auth/login`, copier l'`accessToken`, puis cliquer sur « Authorize »
+- Fichier source : `back/openapi.yaml` (format OpenAPI 3). À mettre à jour quand une route est ajoutée ou modifiée.
+
+## architecture
+
+```
+Navigateur ──▶ Front React (Vite, :5173) ──HTTP/JSON──▶ API Express (:3000) ──Prisma──▶ SQLite (back/dev.db)
+                                                              │
+                                                              └──▶ API TMDB (films, affiches)
+```
+
+- **Front** (`front/src/`) : React, React Router, appels au back dans `lib/` (`api.js`, `movies.js`, `myMovies.js`)
+- **Back** (`back/src/`) : Express
+  - `index.js` : point d'entrée, démarre le serveur
+  - `app.js` : crée l'application Express, branche les routes, les middlewares et la page `/docs`
+  - `routes/` : les routes HTTP (favoris, vu, films, historique) ; `auth.js` : authentification JWT
+  - `services/` : l'accès à la base (Prisma) et à TMDB
+  - `middlewares/log.js` : enregistre l'historique d'activité (favoris, vu, note, commentaire)
+- **Base** : SQLite via Prisma (`back/prisma/schema.prisma`) : `User`, `Favorite`, `View`, `Log`
+- **API externe** : TMDB, appelée uniquement par le back (la clé reste secrète dans `back/.env`)
+
+Routes principales :
+
+| Préfixe | Rôle | Connexion |
+|---|---|---|
+| `/api/auth` | inscription, connexion, tokens | non (sauf `/me`) |
+| `/me/favorites` | favoris | oui |
+| `/me/views` | films vus, note, commentaire | oui |
+| `/api/me/log` | historique d'activité (page Profil) | oui |
+| `/movies` | recherche, films populaires, genres, détails | non |
+| `/docs` | documentation de l'API | non |
+
 ## migrer la base
 
 Après une modification de `back/prisma/schema.prisma` :
@@ -38,7 +74,7 @@ Lancer la commande `start coverage/index.html` dans le dossier `/back` pour les 
 ## où modifier quoi
 
 - `front/src/` : le front React (`App.jsx` est le composant racine)
-- `back/src/` : l'API Express (`index.js` est le point d'entrée), les routes commencent par `/api`
+- `back/src/` : l'API Express (`index.js` démarre le serveur, `app.js` déclare les routes) ; les préfixes des routes sont listés dans la section « architecture »
 - `back/prisma/schema.prisma` : les modèles de la base ; après une modification, lancer `npm run db:migrate -w back` puis `npm run db:generate -w back`
 - `back/prisma/seed.js` : les données de démo
 - `back/.env` : les secrets locaux (jamais commité) ; toute nouvelle variable va aussi dans `back/.env.example`

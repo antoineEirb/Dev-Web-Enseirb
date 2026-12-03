@@ -1,0 +1,811 @@
+openapi: 3.0.3
+
+info:
+  title: SeenFlix API
+  version: 1.0.0
+  description: |
+    API du projet SeenFlix : comptes utilisateurs, favoris, films vus (note et commentaire),
+    historique d'activité, et recherche de films via TMDB.
+
+    **Authentification** : les routes protégées attendent l'en-tête
+    `Authorization: Bearer <accessToken>`. Le token s'obtient avec `POST /api/auth/login`
+    (bouton « Authorize » de cette page).
+
+    **Format des erreurs** : deux formats coexistent pour l'instant.
+    - Favoris, Vu, Historique : `{ "error": { "message": "...", "code": "..." } }`
+    - Authentification, Films, et le 401 des routes protégées : `{ "error": "..." }`
+
+servers:
+  - url: http://localhost:3000
+    description: Serveur local
+
+tags:
+  - name: Santé
+    description: Vérifier que l'API répond
+  - name: Authentification
+    description: Inscription, connexion, tokens
+  - name: Favoris
+    description: Films mis en favori par l'utilisateur connecté
+  - name: Vu
+    description: Films vus, avec note et commentaire
+  - name: Historique
+    description: Résumé d'activité (page Profil)
+  - name: Films
+    description: Recherche et détails de films (proxy vers TMDB)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token renvoyé par `POST /api/auth/login` (valable 15 minutes)
+
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      description: Identifiant en base (pas l'identifiant TMDB)
+      schema:
+        type: integer
+        example: 1
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Numéro de page TMDB (1 par défaut, de 1 à 500)
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 1
+
+  schemas:
+    ErrorObject:
+      type: object
+      description: Format d'erreur du sujet (favoris, vu, historique)
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Favori déjà existant
+            code:
+              type: string
+              example: ALREADY_EXISTS
+    ErrorText:
+      type: object
+      description: Format d'erreur simple (authentification, films, 401 des routes protégées)
+      properties:
+        error:
+          type: string
+          example: Token manquant
+
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: alice@example.org
+        password:
+          type: string
+          description: Au moins 8 caractères, dont une majuscule et un chiffre
+          example: Passw0rd!
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          example: alice@example.org
+        createdAt:
+          type: string
+          format: date-time
+    Tokens:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: JWT valable 15 minutes
+        refreshToken:
+          type: string
+          description: JWT valable 7 jours
+
+    MediaType:
+      type: string
+      enum: [movie, tv]
+      description: "movie (film) ou tv (série)"
+
+    MovieInfo:
+      type: object
+      description: Infos ajoutées par le back à partir de TMDB (null si TMDB ne répond pas)
+      properties:
+        title:
+          type: string
+          nullable: true
+          example: Matrix
+        poster:
+          type: string
+          nullable: true
+          description: URL complète de l'affiche
+          example: https://image.tmdb.org/t/p/w342/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg
+        originalTitle:
+          type: string
+          nullable: true
+          description: Seulement s'il diffère du titre
+          example: The Matrix
+        description:
+          type: string
+          nullable: true
+        releaseYear:
+          type: string
+          nullable: true
+          example: "1999"
+        genres:
+          type: array
+          items:
+            type: string
+          example: [Action, Science-Fiction]
+        genreIds:
+          type: array
+          items:
+            type: integer
+          example: [28, 878]
+        voteCount:
+          type: integer
+          example: 29393
+        tmdbRating:
+          type: number
+          nullable: true
+          description: Note moyenne TMDB sur 10 (null s'il n'y a pas de votes)
+          example: 8.2
+
+    Favorite:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        userId:
+          type: integer
+          example: 1
+        tmdbId:
+          type: integer
+          example: 603
+        type:
+          $ref: "#/components/schemas/MediaType"
+        createdAt:
+          type: string
+          format: date-time
+    FavoriteWithInfo:
+      allOf:
+        - $ref: "#/components/schemas/Favorite"
+        - $ref: "#/components/schemas/MovieInfo"
+
+    View:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 1
+        tmdbId:
+          type: integer
+          example: 603
+        type:
+          $ref: "#/components/schemas/MediaType"
+        rating:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 5
+          example: 4
+        comment:
+          type: string
+          nullable: true
+          example: Un classique
+        watched:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+
+    Log:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              example: 12
+            userId:
+              type: integer
+              example: 1
+            action:
+              type: string
+              enum: [FAVORITE_ADDED, FAVORITE_REMOVED, WATCHED, UNWATCHED, RATING_ADDED, COMMENT_ADDED]
+              example: FAVORITE_ADDED
+            tmdbId:
+              type: integer
+              example: 603
+            type:
+              $ref: "#/components/schemas/MediaType"
+            rating:
+              type: integer
+              nullable: true
+              description: Note donnée lors de l'action, s'il y en a une
+            commentAdded:
+              type: boolean
+              description: Un commentaire a été ajouté lors de l'action (le texte n'est pas gardé)
+            createdAt:
+              type: string
+              format: date-time
+        - $ref: "#/components/schemas/MovieInfo"
+
+    TmdbPage:
+      type: object
+      description: Réponse brute de TMDB (20 films par page)
+      properties:
+        page:
+          type: integer
+          example: 1
+        total_pages:
+          type: integer
+          example: 500
+        total_results:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            description: Film au format TMDB (id, title, overview, poster_path, release_date, genre_ids, vote_average...)
+
+  responses:
+    Unauthorized:
+      description: Non connecté (token absent, invalide ou expiré)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorText"
+    BadRequestObject:
+      description: Requête invalide
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorObject"
+    NotFoundObject:
+      description: Ressource introuvable (ou appartenant à un autre utilisateur)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorObject"
+    ConflictObject:
+      description: Existe déjà pour cet utilisateur
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorObject"
+    ServerErrorObject:
+      description: Erreur serveur
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorObject"
+    BadRequestText:
+      description: Requête invalide
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorText"
+    ServerErrorText:
+      description: Erreur serveur
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorText"
+    TmdbError:
+      description: TMDB ne répond pas ou renvoie une erreur
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorText"
+
+paths:
+  # ---------------------------------------------------------------- Santé
+  /api/health:
+    get:
+      tags: [Santé]
+      summary: Vérifier que l'API répond
+      responses:
+        "200":
+          description: L'API fonctionne
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+
+  # ---------------------------------------------------------------- Authentification
+  /api/auth/register:
+    post:
+      tags: [Authentification]
+      summary: Créer un compte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+            example:
+              email: nouveau@example.org
+              password: Passw0rd!
+      responses:
+        "201":
+          description: Compte créé (le mot de passe n'est jamais renvoyé)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "409":
+          description: Cet email est déjà utilisé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+
+  /api/auth/login:
+    post:
+      tags: [Authentification]
+      summary: Se connecter
+      description: Renvoie un access token (15 min) et un refresh token (7 jours).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+            example:
+              email: alice@example.org
+              password: Passw0rd!
+      responses:
+        "200":
+          description: Connecté
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          email:
+                            type: string
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "401":
+          description: Identifiants incorrects
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+
+  /api/auth/refresh:
+    post:
+      tags: [Authentification]
+      summary: Renouveler les tokens
+      description: Échange un refresh token contre une nouvelle paire de tokens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        "200":
+          description: Nouvelle paire de tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tokens"
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "401":
+          description: Refresh token invalide ou expiré, ou utilisateur introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorText"
+
+  /api/auth/me:
+    get:
+      tags: [Authentification]
+      summary: Utilisateur connecté
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: L'utilisateur connecté
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Utilisateur introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+
+  /api/auth/logout:
+    post:
+      tags: [Authentification]
+      summary: Se déconnecter
+      description: Ne fait rien côté serveur, c'est le front qui supprime ses tokens.
+      responses:
+        "204":
+          description: Déconnecté
+
+  # ---------------------------------------------------------------- Favoris
+  /me/favorites:
+    get:
+      tags: [Favoris]
+      summary: Lister mes favoris
+      description: Du plus récent au plus ancien, avec le titre, l'affiche et les détails TMDB de chaque film.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liste des favoris (vide si aucun)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FavoriteWithInfo"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+    post:
+      tags: [Favoris]
+      summary: Ajouter un favori
+      description: Enregistre aussi l'action « FAVORITE_ADDED » dans l'historique.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tmdbId, type]
+              properties:
+                tmdbId:
+                  type: integer
+                  minimum: 1
+                  example: 603
+                type:
+                  $ref: "#/components/schemas/MediaType"
+      responses:
+        "201":
+          description: Favori créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorite"
+        "400":
+          $ref: "#/components/responses/BadRequestObject"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ConflictObject"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+
+  /me/favorites/{id}:
+    delete:
+      tags: [Favoris]
+      summary: Retirer un favori
+      description: Enregistre aussi l'action « FAVORITE_REMOVED » dans l'historique.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Favori supprimé
+        "400":
+          $ref: "#/components/responses/BadRequestObject"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFoundObject"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+
+  # ---------------------------------------------------------------- Vu
+  /me/views:
+    get:
+      tags: [Vu]
+      summary: Lister mes films vus
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liste des films vus (vide si aucun)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/View"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+    post:
+      tags: [Vu]
+      summary: Marquer un film comme vu
+      description: Note et commentaire facultatifs. Enregistre l'action « WATCHED » dans l'historique.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tmdbId, type]
+              properties:
+                tmdbId:
+                  type: integer
+                  minimum: 1
+                  example: 603
+                type:
+                  $ref: "#/components/schemas/MediaType"
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                  example: 4
+                comment:
+                  type: string
+                  maxLength: 1000
+                  example: Un classique
+      responses:
+        "201":
+          description: Film marqué comme vu
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/View"
+        "400":
+          $ref: "#/components/responses/BadRequestObject"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/ConflictObject"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+
+  /me/views/{id}:
+    patch:
+      tags: [Vu]
+      summary: Modifier un film vu (vu, note, commentaire)
+      description: |
+        Tous les champs sont facultatifs. Enregistre dans l'historique :
+        « WATCHED » / « UNWATCHED » (champ watched), « RATING_ADDED » (note), « COMMENT_ADDED » (commentaire non vide).
+        Mettre `rating` à null ou `comment` à "" efface la valeur (sans historique).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 5
+                  example: 5
+                comment:
+                  type: string
+                  nullable: true
+                  maxLength: 1000
+                  example: Chef-d'œuvre
+                watched:
+                  type: boolean
+                  example: true
+      responses:
+        "204":
+          description: Modifié
+        "400":
+          $ref: "#/components/responses/BadRequestObject"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFoundObject"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+    delete:
+      tags: [Vu]
+      summary: Supprimer un film vu
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdParam"
+      responses:
+        "204":
+          description: Supprimé
+        "400":
+          $ref: "#/components/responses/BadRequestObject"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFoundObject"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+
+  # ---------------------------------------------------------------- Historique
+  /api/me/log:
+    get:
+      tags: [Historique]
+      summary: Mon historique d'activité
+      description: Du plus récent au plus ancien, avec le titre et l'affiche de chaque film (page Profil).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Liste des actions (vide si aucune)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Log"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/ServerErrorObject"
+
+  # ---------------------------------------------------------------- Films
+  /movies/search:
+    get:
+      tags: [Films]
+      summary: Rechercher des films par mot-clé
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Mot-clé recherché
+          schema:
+            type: string
+            example: matrix
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: Une page de résultats TMDB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbPage"
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+        "502":
+          $ref: "#/components/responses/TmdbError"
+
+  /movies/popular:
+    get:
+      tags: [Films]
+      summary: Films populaires du moment
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: Une page de films populaires
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbPage"
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+        "502":
+          $ref: "#/components/responses/TmdbError"
+
+  /movies/discover:
+    get:
+      tags: [Films]
+      summary: Films par genres
+      parameters:
+        - name: genres
+          in: query
+          required: true
+          description: Identifiants TMDB des genres, séparés par des virgules (le film doit avoir tous ces genres)
+          schema:
+            type: string
+            example: "28,878"
+        - $ref: "#/components/parameters/PageParam"
+      responses:
+        "200":
+          description: Une page de films
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TmdbPage"
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+        "502":
+          $ref: "#/components/responses/TmdbError"
+
+  /movies/{id}:
+    get:
+      tags: [Films]
+      summary: Détails d'un film
+      description: Durée, budget, recettes, genres, casting et équipe (réponse brute de TMDB).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identifiant TMDB du film
+          schema:
+            type: integer
+            example: 603
+      responses:
+        "200":
+          description: Détails du film (format TMDB)
+          content:
+            application/json:
+              schema:
+                type: object
+        "400":
+          $ref: "#/components/responses/BadRequestText"
+        "404":
+          description: Film introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorText"
+        "500":
+          $ref: "#/components/responses/ServerErrorText"
+        "502":
+          $ref: "#/components/responses/TmdbError"

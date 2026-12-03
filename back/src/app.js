@@ -1,6 +1,9 @@
 import 'dotenv/config'
+import fs from 'node:fs'
 import express from 'express'
 import cors from 'cors'
+import YAML from 'yaml'
+import swaggerUi from 'swagger-ui-express'
 import authRouter, { requireAuth } from './auth.js'
 import moviesRouter from './routes/movies.routes.js'
 import favoritesRouter from './routes/favorites.routes.js'
@@ -19,5 +22,9 @@ app.use('/me/favorites', requireAuth, logFavoriteAction, logFavoriteRemoved, fav
 app.use('/me/views', requireAuth, logWatched, logRatingAdded, logCommentAdded, viewsRouter)
 app.use('/api/me/log', requireAuth, logRouter)
 app.use('/movies', moviesRouter)
+
+// Documentation de l'API : lit back/openapi.yaml et l'affiche sur http://localhost:3000/docs
+const openapi = YAML.parse(fs.readFileSync(new URL('../openapi.yaml', import.meta.url), 'utf8'))
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(openapi))
 
 export default app
