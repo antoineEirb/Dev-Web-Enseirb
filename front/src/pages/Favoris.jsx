@@ -2,8 +2,10 @@ import { useEffect, useState } from "react"
 import MovieCard from "@/components/MovieCard"
 import { listFavorites, removeFavorite, saveComment, saveRating } from "@/lib/myMovies"
 import { useViews } from "@/hooks/useViews"
+import GenreFilter from "@/components/GenreFilter"
 
 export default function Favoris() {
+  const [selectedGenres, setSelectedGenres] = useState([])
   const [favorites, setFavorites] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -12,6 +14,8 @@ export default function Favoris() {
   const [watchedFilter, setWatchedFilter] = useState("all") // "all", "watched" ou "notWatched"
   // Vu , note et commentaire
   const { views, toggleView, patchView, error: viewsError } = useViews()
+  
+
 
   // Au chargement de la page : on récupère les favoris
   useEffect(() => {
@@ -75,12 +79,23 @@ export default function Favoris() {
     return noteOrder === "best" ? nb - na : na - nb
   }
 
-  // Liste affichée : on filtre (vu / non vu), puis on trie par note (si choisie) puis par date
+  // Filtre par genres : le film doit avoir TOUS les genres cochés (comme sur l'accueil)
+  const matchesGenres = (fav) =>
+    selectedGenres.every((id) => (fav.genreIds ?? []).includes(id))
+
+  // Liste affichée : on filtre (genres, vu / non vu), puis on trie par note (si choisie) puis par date
   const shown = favorites
+    .filter(matchesGenres)
     .filter(matchesWatched)
     .sort((a, b) => (noteOrder !== "none" ? byNote(a, b) : 0) || byDate(a, b))
 
   return (
+    // Même mise en page que l'accueil : colonne des genres à gauche, page à droite
+    <div className="flex flex-1">
+      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 self-start border-r p-6 md:block">
+        <GenreFilter selectedGenres={selectedGenres} onChange={setSelectedGenres} />
+      </aside>
+
     <section className="flex-1 px-6 py-8 md:px-16">
       <h1 className="text-2xl font-semibold">Favoris</h1>
 
@@ -90,7 +105,7 @@ export default function Favoris() {
       {!loading && !error && favorites.length === 0 && (
         <p className="mt-4 text-muted-foreground">Aucun favori pour l'instant.</p>
       )}
-
+      
       {/* Filtre « vu » + deux tris : par note et par date d'ajout */}
       {favorites.length > 0 && (
         <div className="mt-6 flex flex-wrap gap-4 text-sm">
@@ -156,5 +171,6 @@ export default function Favoris() {
         ))}
       </div>
     </section>
+    </div>
   )
 }

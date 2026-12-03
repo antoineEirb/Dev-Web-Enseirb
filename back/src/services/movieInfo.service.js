@@ -28,6 +28,7 @@ export async function getMovieInfo(tmdbId, type) {
       description: data.overview || null,
       releaseYear: date ? date.slice(0, 4) : null,
       genres: (data.genres ?? []).map((g) => g.name),
+      genreIds: (data.genres ?? []).map((g) => g.id), // numéros TMDB, pour le filtre par genre
       voteCount: data.vote_count ?? 0,
       tmdbRating: data.vote_count > 0 ? data.vote_average : null, // pas de votes = pas de note
     }
