@@ -25,6 +25,16 @@ Après un `git pull` qui contient de nouvelles migrations :
 
 Si Prisma signale un conflit entre `dev.db` et les migrations : `npm run db:reset -w back` (supprime les données locales).
 
+## Lancer les tests
+
+Se placer dans le dossier `/back`
+
+1. `npm run test` : Lancer les tests
+2. `npm run test:coverage` : Lancer les tests avec le rapport de couverture
+
+Le tableau de couverture s'affiche dans le terminal. Le rapport détaillé (lignes couvertes et non couvertes) est généré dans `back/coverage/index.html` :
+Lancer la commande `start coverage/index.html` dans le dossier `/back` pour les afficher.
+
 ## où modifier quoi
 
 - `front/src/` : le front React (`App.jsx` est le composant racine)
