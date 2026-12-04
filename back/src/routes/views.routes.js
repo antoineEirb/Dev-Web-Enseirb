@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { addView, listViews, ViewAlreadyExistsError, removeView, updateView } from '../services/views.service.js'
+import { getMovieInfo } from '../services/movieInfo.service.js'
 
 const router = Router()
 
@@ -20,7 +21,12 @@ const updateViewSchema = z.object({
 router.get('/', async (req, res) => {
   try {
     const views = await listViews(req.userId)
-    return res.status(200).json(views)
+    // Comme pour les favoris : on ajoute titre, affiche, genres... (un film à la fois)
+    const viewsWithInfo = []
+    for (const view of views) {
+      viewsWithInfo.push({ ...view, ...(await getMovieInfo(view.tmdbId, view.type)) })
+    }
+    return res.status(200).json(viewsWithInfo)
   } catch (err) {
     console.error(err)
     return res.status(500).json({ error: { message: 'Erreur serveur', code: 'INTERNAL_ERROR' } })

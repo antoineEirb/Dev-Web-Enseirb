@@ -31,6 +31,9 @@ export default function Header({ user, onLoginClick, onSignupClick, onLogoutClic
                 <NavLink to="/favoris" className={navClass}>
                   Favoris
                 </NavLink>
+                <NavLink to="/watched" className={navClass}>
+                  Déjà vu
+                </NavLink>
                 <NavLink to="/profil" className={navClass}>
                   Profil
                 </NavLink>

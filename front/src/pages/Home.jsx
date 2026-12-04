@@ -9,6 +9,7 @@ import Accueil from "@/pages/Accueil"
 import APropos from "@/pages/APropos"
 import Favoris from "@/pages/Favoris"
 import Profil from "@/pages/Profil"
+import Watched from "@/pages/Views"
 
 function HomeContent() {
   const { user, logout } = useAuth()
@@ -65,6 +66,14 @@ function HomeContent() {
             element={
               <RequireAuth>
                 <Profil />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/watched"
+            element={
+              <RequireAuth>
+                <Watched />
               </RequireAuth>
             }
           />
